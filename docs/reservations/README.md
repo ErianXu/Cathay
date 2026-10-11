@@ -1,6 +1,6 @@
 # Reservation prototype
 
-This is a local, dependency-free reservation backend for the existing lounge itinerary prototype. It uses CommonJS and Node's built-in `node:sqlite`. The browser UI still uses its original simulated booking state; these backend modules do not change `app.js`, `index.html`, flights, or gates.
+This is a local, dependency-free reservation backend for the existing lounge itinerary prototype. It uses CommonJS and Node's built-in `node:sqlite`. The main server now mounts the API and serves a separate database-backed reservation page. The itinerary's original local activity badges remain separate from database reservations; reservation actions do not change flights, gates or AI itinerary proposals.
 
 All seeded inventory, facilities, eligibility rules, and availability are deliberately fictional demo data. Lounge names are labels for the demonstration, not statements about actual Cathay facilities or access policies. No request reaches a Cathay booking system.
 
@@ -17,7 +17,7 @@ npm.cmd run demo:reservations
 npm.cmd run reservations:server
 ```
 
-The HTTP demo listens on `http://127.0.0.1:4174`. It exposes the JSON API described in [api.md](api.md); it does not serve or connect the existing UI. The existing `server.js` still serves the UI, DeepSeek chat, and fixed `/api/availability` data at port 8765; `npm.cmd start` is an alias for `node server.js`. Stop either server with Ctrl+C. `db:init` uses `data/lounge-demo.sqlite`: a complete known seed is preserved, and a partial/unrelated nonempty database is rejected. It never resets existing rows.
+The standalone HTTP demo listens on `http://127.0.0.1:4174` and serves JSON only. For the graphical demonstration, run `npm.cmd start` and open `http://127.0.0.1:8765/reservations.html`; see [the click-through guide](ui-demo.md). The main server serves the existing UI, DeepSeek chat, fixed `/api/availability`, the new page and same-origin reservation API. It initializes an empty database at startup and preserves existing records. Stop either server with Ctrl+C. `db:init` uses `data/lounge-demo.sqlite`: a complete known seed is preserved, and a partial/unrelated nonempty database is rejected. It never resets existing rows.
 
 The scripts also run directly with Node, without npm:
 
@@ -63,7 +63,7 @@ The default database is temporary and removed on completion. `node scripts/reser
 - Ownership is enforced by the service. `X-Demo-User-Id` selects a controlled demo identity in the HTTP adapter; it is not authentication.
 - Agent tools can inspect inventory and propose mutations. A separate trusted approval step commits them. No DeepSeek calls or model-generated SQL participate in this phase.
 
-See [schema.md](schema.md) for constraints and lifecycle details, [api.md](api.md) for library/HTTP/tool contracts, and [integration.md](integration.md) for the frontend migration and future server mounting guide.
+See [schema.md](schema.md) for constraints and lifecycle details, [api.md](api.md) for library/HTTP/tool contracts, [ui-demo.md](ui-demo.md) for the browser demonstration, and [integration.md](integration.md) for implemented mounting and future itinerary/Agent integration.
 
 ## Runtime choice and verification
 

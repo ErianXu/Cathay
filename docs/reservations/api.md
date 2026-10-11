@@ -22,10 +22,11 @@ POST bodies must be JSON objects with `Content-Type: application/json`, at most 
 
 ## HTTP routes
 
-Start with `npm run reservations:server` (`npm.cmd run reservations:server` in PowerShell). The standalone server binds to `127.0.0.1:4174`. Matched paths with an unsupported method return 405; the reusable adapter returns `false` for unknown paths so a host server can handle them.
+Start the standalone JSON server with `npm run reservations:server` (`npm.cmd run reservations:server` in PowerShell), at `127.0.0.1:4174`. Alternatively, `npm start` mounts the same API beside the UI at `127.0.0.1:8765`. Matched paths with an unsupported method return 405; the reusable adapter returns `false` for unknown paths so a host server can handle them.
 
 | Method | Route | Input / result |
 | --- | --- | --- |
+| GET | `/api/reservation-demo` | Main app only: controlled demo users, seeded dates, timezone and offer lifetime |
 | GET | `/api/lounges` | Lounge array |
 | GET | `/api/lounges/:loungeId/services` | Service/rule array; optional demo identity |
 | GET | `/api/services/slots` | Query `date`, optional `loungeId`, `serviceCode`, `includeFull`; slot/availability array |
@@ -45,6 +46,14 @@ Start with `npm run reservations:server` (`npm.cmd run reservations:server` in P
 Use `includeFull=true` when rendering waitlist choices. Without it, listing includes only `direct_bookable` slots: active, free capacity, and no eligible waiting queue ahead. A supplied user ID also filters by eligibility. `includeFull` bypasses the direct-bookability filter, not active/eligibility checks. `dining` is walk-in in these fixtures and has no slots. Other modes vary by lounge: `work` has an optional seeded slot in The Wing Business, and walk-in work entries elsewhere. Catalog eligibility and slot availability are advisory reads; every mutation checks the rules and capacity again.
 
 Transport checks require a loopback client and a loopback `Host` matching the server port. A supplied browser `Origin` must also use that port; an unrelated site, `file://` page, or separate development-server port cannot call this demo API. The API sets `Cache-Control: no-store` and JSON content type.
+
+`createReservationApi({service, getDemoContext?})` accepts an optional synchronous, read-only context provider. Only when supplied does it handle `/api/reservation-demo`, with the same transport guard and `{data}` envelope. This route takes no query fields or identity header and returns:
+
+```json
+{"data":{"mock":true,"timezone":"Asia/Hong_Kong","users":[{"id":1,"display_name":"Demo Passenger A","membership_tier":"first"}],"dates":["2026-11-01"],"offer_ttl_seconds":300}}
+```
+
+The example shows one user; the seeded main app returns controlled IDs 1–4. This is local demo configuration, not a production user directory or authentication endpoint.
 
 ### PowerShell example
 

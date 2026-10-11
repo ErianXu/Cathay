@@ -257,6 +257,9 @@ function waitlistContent(data){
   return '<p class="sheet-note">示範預約資料｜未連接真實預約系統。空位和名次不能用於實際預約；加入行程前仍需檢查時間衝突。</p><h3 class="waitlist-heading">我的候補</h3>'+queue+'<h3 class="waitlist-heading">目前顯示的空位</h3>'+available;
 }
 async function showWaitlist(){
+  if(typeof location!=='undefined'&&/^https?:$/.test(location.protocol)){
+    location.assign('./reservations.html');return;
+  }
   showSheet('空位與候補進度','<p class="sheet-note">正在讀取示範預約資料…</p>','候補管理');
   let data=ENGINE.DEMO_AVAILABILITY;
   if(typeof location!=='undefined'&&location.protocol!=='file:'){

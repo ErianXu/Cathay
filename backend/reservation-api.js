@@ -120,7 +120,7 @@ function checkBodyIdentity(body, userId) {
 }
 
 // This handler is deliberately separate from the existing chat server and UI.
-function createReservationApi({ service }) {
+function createReservationApi({ service, getDemoContext }) {
   if (!service) throw new TypeError('service is required.');
   return async function reservationApi(req, res) {
     let url;
@@ -128,7 +128,8 @@ function createReservationApi({ service }) {
     const path = url.pathname;
     let route;
     let match;
-    if (path === '/api/lounges') route = ['GET', 'lounges'];
+    if (path === '/api/reservation-demo' && getDemoContext) route = ['GET', 'demo'];
+    else if (path === '/api/lounges') route = ['GET', 'lounges'];
     else if ((match = path.match(/^\/api\/lounges\/([^/]+)\/services$/))) route = ['GET', 'services', match[1]];
     else if (path === '/api/services/slots' || path === '/api/slots') route = ['GET', 'slots'];
     else if ((match = path.match(/^\/api\/slots\/([^/]+)\/availability$/))) route = ['GET', 'availability', match[1]];
@@ -158,7 +159,8 @@ function createReservationApi({ service }) {
       let data;
       let status = 200;
       const action = route[1];
-      if (action === 'lounges') { queryObject(url, []); data = service.listLounges(); }
+      if (action === 'demo') { queryObject(url, []); data = getDemoContext(); }
+      else if (action === 'lounges') { queryObject(url, []); data = service.listLounges(); }
       else if (action === 'services') {
         const query = queryObject(url, ['userId']);
         const userId = identity(req, query.userId !== undefined);

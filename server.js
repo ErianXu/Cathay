@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { applyProposalToDraft, validateItinerary, SERVICES, LOCATIONS, DEMO_AVAILABILITY } = require('./itinerary.js');
+const { createReservationApi } = require('./backend/reservation-api');
 
 const ROOT = __dirname;
 const DEEPSEEK_CHAT_URL = 'https://api.deepseek.com/chat/completions';
@@ -12,6 +13,10 @@ const FILES = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/itinerary.js': ['itinerary.js', 'text/javascript; charset=utf-8'],
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
+  '/reservations.html': ['reservations.html', 'text/html; charset=utf-8'],
+  '/reservations.css': ['reservations.css', 'text/css; charset=utf-8'],
+  '/reservation-client.js': ['reservation-client.js', 'text/javascript; charset=utf-8'],
+  '/reservations.js': ['reservations.js', 'text/javascript; charset=utf-8'],
   '/assets/lounge-hero.png': ['assets/lounge-hero.png', 'image/png'],
   '/assets/lounge-scenes.png': ['assets/lounge-scenes.png', 'image/png']
 };
@@ -136,8 +141,10 @@ function sendJson(response, status, payload) {
   response.end(JSON.stringify(payload));
 }
 
-function createAppServer({ apiKey = process.env.DEEPSEEK_API_KEY, model = process.env.DEEPSEEK_MODEL || 'deepseek-flash', fetchImpl = fetch } = {}) {
+function createAppServer({ apiKey = process.env.DEEPSEEK_API_KEY, model = process.env.DEEPSEEK_MODEL || 'deepseek-flash', fetchImpl = fetch, reservationService, getDemoContext } = {}) {
+  const reservationApi = reservationService ? createReservationApi({ service: reservationService, getDemoContext }) : null;
   return http.createServer(async (request, response) => {
+    if (reservationApi && await reservationApi(request, response)) return;
     const url = new URL(request.url, 'http://localhost');
     if (url.pathname === '/api/status' && request.method === 'GET') {
       sendJson(response, 200, { mode: apiKey ? 'live' : 'demo', provider: 'deepseek', model: apiKey ? model : null });
@@ -199,17 +206,27 @@ function createAppServer({ apiKey = process.env.DEEPSEEK_API_KEY, model = proces
   });
 }
 
+async function startAppServer({ filename = process.env.RESERVATION_DB_PATH, port = Number(process.env.PORT || 8765), ...options } = {}) {
+  const { createReservationRuntime } = require('./backend/reservation-runtime');
+  const { listen, closeServer } = require('./backend/demo-server');
+  const runtime = createReservationRuntime({ filename });
+  const server = createAppServer({ ...options, reservationService: runtime.service, getDemoContext: runtime.getDemoContext });
+  server.once('close', runtime.close);
+  try {
+    const address = await listen(server, port);
+    runtime.startMaintenance();
+    let closed = false;
+    return { ...runtime, server, address, async close() { if (closed) return; closed = true; await closeServer(server); } };
+  } catch (error) { if (server.listening) await closeServer(server); else runtime.close(); throw error; }
+}
+
 if (require.main === module) {
-  const port = Number(process.env.PORT || 8765);
-  const server=createAppServer();
-  server.on('error', error => {
-    if(error.code==='EADDRINUSE')console.error('本機連接埠 '+port+' 已被使用。請先停止舊的服務，再重新啟動。');
-    else console.error('本機服務無法啟動：'+error.message);
-    process.exitCode=1;
-  });
-  server.listen(port, '127.0.0.1', () => {
+  startAppServer().then(running => {
+    const port = running.address.port;
     const pageUrl = 'http://127.0.0.1:' + port + '/';
     console.log('貴賓室原型已啟動：' + pageUrl);
+    console.log('資料庫預約與候補：' + pageUrl + 'reservations.html');
+    console.log('資料庫：' + path.resolve(process.env.RESERVATION_DB_PATH || 'data/lounge-demo.sqlite'));
     console.log(process.env.DEEPSEEK_API_KEY ? '模式：DeepSeek AI' : '模式：演示（未設定 DEEPSEEK_API_KEY）');
     console.log('請保持此終端視窗開啟；關閉視窗後，本機頁面就無法使用。');
     if (process.env.OPEN_BROWSER === '1' && process.platform === 'darwin') {
@@ -217,7 +234,12 @@ if (require.main === module) {
       browser.on('error', () => console.log('無法自動打開瀏覽器，請手動前往：' + pageUrl));
       browser.unref();
     }
+    const stop = () => running.close().catch(error => { console.error(error.message); process.exitCode = 1; });
+    process.once('SIGINT', stop); process.once('SIGTERM', stop);
+  }).catch(error => {
+    console.error(error.code === 'EADDRINUSE' ? '本機連接埠已被使用。請先停止舊服務，或設定 PORT。' : '本機服務無法啟動：' + error.message);
+    process.exitCode = 1;
   });
 }
 
-module.exports = { createAppServer, buildResponsePayload, extractOutputText, extractProposal, cleanHistory };
+module.exports = { createAppServer, startAppServer, buildResponsePayload, extractOutputText, extractProposal, cleanHistory };

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5faf9">
+  <title>預約與候補｜貴賓室智能行程</title>
+  <link rel="stylesheet" href="./reservations.css">
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="r-back" viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></symbol>
+  <symbol id="r-refresh" viewBox="0 0 24 24"><path d="M20 8a8 8 0 1 0 1 6M20 3v5h-5"/></symbol>
+  <symbol id="r-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="r-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+<main class="reservation-app">
+  <header class="page-header">
+    <a class="back-link" href="./" aria-label="返回行程"><svg><use href="#r-back"/></svg></a>
+    <div><h1>預約與候補</h1><p>CX251 · 倫敦希斯路 · 登機 19:20</p></div>
+  </header>
+  <div class="demo-note">本機資料庫演示 · 所有設施與規則均為虛構</div>
+  <section class="identity-bar" aria-label="演示旅客">
+    <label for="demoUser">演示旅客<select id="demoUser" disabled><option>正在載入…</option></select></label>
+    <button id="refresh" class="icon-button" type="button" aria-label="刷新資料"><svg><use href="#r-refresh"/></svg></button>
+  </section>
+  <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+  <p id="error" class="error" role="alert" hidden></p>
+  <nav class="tabs" aria-label="預約頁面">
+    <button type="button" data-tab="services" aria-current="page">服務</button>
+    <button type="button" data-tab="reservations">我的預約 <span id="reservationCount">0</span></button>
+    <button type="button" data-tab="waitlist">候補 <span id="waitlistCount">0</span></button>
+  </nav>
+  <section id="filters" class="filters" aria-label="服務篩選">
+    <label for="lounge">貴賓室<select id="lounge" disabled><option>正在載入…</option></select></label>
+    <label for="serviceDate">日期<select id="serviceDate" disabled><option>正在載入…</option></select></label>
+  </section>
+  <section id="content" aria-label="服務與預約記錄" aria-busy="true"><p class="empty">正在讀取空位與預約…</p></section>
+  <footer class="page-footer"><p id="updatedAt">香港時間 · 預約狀態以資料庫為準</p><p>加入行程不等於確認預約。此頁操作會寫入本機資料庫，暫未與智能助手提案聯動。</p></footer>
+</main>
+<dialog id="approval" aria-labelledby="approvalTitle" aria-describedby="approvalDetail">
+  <form method="dialog">
+    <h2 id="approvalTitle"></h2>
+    <p id="approvalDetail"></p>
+    <p id="approvalNote"></p>
+    <div class="approval-actions"><button id="dismissApproval" value="cancel" type="submit" class="secondary">返回</button><button id="confirmApproval" type="button" class="primary">確認</button></div>
+  </form>
+</dialog>
+<script src="./reservation-client.js"></script>
+<script src="./reservations.js"></script>
+</body>
+</html>
